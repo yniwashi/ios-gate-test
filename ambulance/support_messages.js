@@ -41,6 +41,14 @@ export async function startSupportMessages(session) {
       .ios-support-title{display:flex;align-items:center;gap:12px;margin:0;padding:20px;background:var(--support-header);color:var(--text,#0c1230);font:700 22px/1.3 system-ui;overflow-wrap:anywhere}
       .ios-support-title img{flex:none;width:28px;height:28px}.ios-support-body{margin:16px;padding:14px;border:1px solid var(--border,#e1e7f0);border-radius:10px;background:var(--surface-2,#f1f5fb);color:var(--text,#0c1230);font:16px/1.5 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}
       .ios-support-ok{box-sizing:border-box;display:block;width:calc(100% - 32px);min-height:48px;margin:0 16px 16px;padding:12px;border:0;border-radius:10px;background:var(--support-button);color:#fff;font:700 16px system-ui;cursor:pointer}
+      .ios-support-card{--dark-support-header:#4a351c;--dark-support-button:#382610}
+      :root[data-theme="dark"] .ios-support-card{--support-header:var(--dark-support-header);--support-button:var(--dark-support-button);--support-heading:#ffdfa0;--support-action-border:#ad8040;--support-icon-filter:brightness(0) saturate(100%) invert(87%) sepia(43%) saturate(625%) hue-rotate(329deg) brightness(108%)}
+      @media(prefers-color-scheme:dark){
+        :root[data-theme="auto"] .ios-support-card,:root:not([data-theme]) .ios-support-card{--support-header:var(--dark-support-header);--support-button:var(--dark-support-button);--support-heading:#ffdfa0;--support-action-border:#ad8040;--support-icon-filter:brightness(0) saturate(100%) invert(87%) sepia(43%) saturate(625%) hue-rotate(329deg) brightness(108%)}
+      }
+      .ios-support-title{color:var(--support-heading,var(--text,#0c1230))}
+      .ios-support-title img{filter:var(--support-icon-filter,none)}
+      .ios-support-ok{border:1px solid var(--support-action-border,transparent)}
       .ios-support-app-header{box-sizing:border-box;display:flex;align-items:center;gap:10px;flex:none;width:100%;padding:calc(env(safe-area-inset-top) + 8px) max(18px,env(safe-area-inset-right)) 12px max(18px,env(safe-area-inset-left));background:var(--header-bg,#0575da);color:#fff}
       .ios-support-app-header img{box-sizing:content-box;width:44px;height:44px;object-fit:contain;border-radius:50%;padding:3px;background:#fff;transform:scaleX(-1)}
       .ios-support-app-header strong{font-family:"Baloo Thambi 2",system-ui,sans-serif;font-size:32px;line-height:1.2}
