@@ -372,7 +372,8 @@ function gateStatus(gate, includeAdmin) {
   if (!includeAdmin) return summary;
   return {
     ...summary,
-    raw: gate || null
+    // Personal support payloads and delivery identifiers do not belong in exports.
+    raw: gate ? Object.fromEntries(Object.entries(gate).filter(([key]) => !['support_message','support_message_id'].includes(key))) : null
   };
 }
 
