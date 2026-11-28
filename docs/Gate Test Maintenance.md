@@ -6,10 +6,10 @@ This is the ongoing pre-production iOS app test site. Synchronize reviewed runti
 
 ## Current differences from production source
 
-- The app has a separate asset key: `asset-20261128-gate-test-waafelss-1` (including CPR's shared module key).
+- The app has a separate asset key: `asset-20261128-gate-test-waafelss-2` (including CPR's shared module key).
 - `ambulance/app_config_data.js` overlays only the `waafelss` entry in memory for the test hostname/local test server. It enables the shared WAAFELSS API at content/schema 0.1 without changing production App Config or caching a modified config. Other configuration still comes from the production API.
 - CPD retains the same-origin review helper and host selection. The production CPD module uses the shared API.
-- The app does not send version reports from this test build. The existing test edge Worker lacks the new reporting contract and still contacts the shared live Access Gate. Registration/check-ins are real, not isolated fake users; test registration requires separate coordination. This sync does not update either Worker.
+- The owner deployed the updated test edge Worker and reporting secret on 2026-11-28. The app now reports its loaded version once per installation/release, using the same contract as production. It still contacts the shared live Access Gate; test registration/check-ins are real and are not an isolated fake-user environment.
 - The current test install page/profile/logo have unique local edits retained uncommitted and excluded from publication. The published profile still points to production. Keep the user's existing installed test Web Clip. Do not publish or replace install assets without reviewing that behavior separately.
 
 Never bulk-copy the test tree back into production. Promote only approved runtime changes and exclude the test config overlay, asset key, CPD fixture/host selection, and reporting suppression. The workspace is the production source of truth.

@@ -926,7 +926,7 @@
   // Bump ASSET_VERSION whenever deployed app-owned JS/HTML changes need a fresh load.
   // =========================
   const APP_VERSION = "v0.4";
-  const ASSET_VERSION = "asset-20261128-gate-test-waafelss-1";
+  const ASSET_VERSION = "asset-20261128-gate-test-waafelss-2";
   const ASSET_QUERY = `?ver=${encodeURIComponent(ASSET_VERSION)}`;
   const TOOL_MODULE_VERSION = ASSET_VERSION;
   window.__AMBULANCE_ASSET_VERSION = ASSET_VERSION;
@@ -2430,8 +2430,6 @@
   document.addEventListener("DOMContentLoaded", initTacOrApp);
 
   async function reportLoadedVersion(session) {
-    // Test edge Worker has no version-report route; do not report test launches to production records.
-    return;
     if (session?.status !== "active" || session.authenticated !== true || !session.install_id) return;
     const key = "amb_reported_app_version_v1";
     const marker = JSON.stringify([session.install_id, APP_VERSION]);
