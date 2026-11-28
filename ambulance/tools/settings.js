@@ -34,6 +34,6 @@ export async function run(root) {
       <h2>About</h2>
       <div class="ios-settings-card"><div class="ios-settings-row"><small>App version</small><strong>${esc(window.__AMBULANCE_APP_VERSION || 'Unavailable')}</strong></div></div>
     </section>`;
-  profileModule.observeProfileView(root);
+  profileModule.observeProfileView(root.querySelector('.ios-settings'));
   root.querySelector('.ios-settings-retry')?.addEventListener('click',()=>run(root));
 }
