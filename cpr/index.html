@@ -280,7 +280,7 @@ async function renderWa(){
   $('waError').style.display='none';
   const scope=wa.scope,group=wa.ageGroup;
   try {
-    const version=encodeURIComponent(window.__AMBULANCE_ASSET_VERSION || 'asset-20261128-gate-test-waafelss-2');
+    const version=encodeURIComponent(window.__AMBULANCE_ASSET_VERSION || 'asset-20261128-gate-test-settings-1');
     const mod=await import(`../ambulance/waafelss_data.js?ver=${version}`);
     const helper=await mod.getWaafelssHelper();
     if(revision!==waRenderRevision)return;
