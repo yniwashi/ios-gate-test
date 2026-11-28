@@ -449,7 +449,7 @@
     .btn-vent{background:linear-gradient(180deg,#7DD3FC,#0EA5E9); --btn-fg:#fff}
     .btn-formulary{background:linear-gradient(180deg,#5EB0EF,#2684FF); --btn-fg:#fff}
     .btn-community{background:linear-gradient(180deg,#24d366,#128c7e); --btn-fg:#fff}
-    .home-search-entry{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:56px;margin:0;padding:14px 16px;border:2px solid var(--muted,#616b86);border-radius:14px;background:var(--surface,#fff);color:var(--muted,#616b86);font:700 16px/1.35 system-ui;text-align:left;cursor:pointer;box-shadow:0 3px 10px rgba(15,23,42,.06)}
+    .home-search-entry{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:56px;margin:0;padding:14px 16px;border:2px solid var(--header-bg,#0575da);border-radius:14px;background:var(--surface,#fff);color:var(--muted,#616b86);font:700 16px/1.35 system-ui;text-align:left;cursor:pointer;box-shadow:0 3px 10px rgba(15,23,42,.06)}
     .home-search-entry img{width:26px;height:26px;flex:none}
     body.app-search-open #homeSearchBtn,body[data-access-type="non_ambulance_staff"] #homeSearchBtn{display:none}
     .btn-settings{background:linear-gradient(180deg,#446283,#334D6B);--btn-fg:#fff}
@@ -931,7 +931,7 @@
   // Bump ASSET_VERSION whenever deployed app-owned JS/HTML changes need a fresh load.
   // =========================
   const APP_VERSION = "v0.4";
-  const ASSET_VERSION = "asset-20261128-gate-test-whatsapp-1";
+  const ASSET_VERSION = "asset-20261128-gate-test-whatsapp-2";
   const ASSET_QUERY = `?ver=${encodeURIComponent(ASSET_VERSION)}`;
   const TOOL_MODULE_VERSION = ASSET_VERSION;
   window.__AMBULANCE_ASSET_VERSION = ASSET_VERSION;
@@ -1642,8 +1642,9 @@
         return;
       }
       document.body.classList.add("app-search-open");
+      // Focus inside the tap handler: deferring to rAF loses iOS keyboard permission.
+      input.focus({ preventScroll: true });
       loadGlobalSearchItems().catch(() => {});
-      requestAnimationFrame(() => input.focus());
     }
 
     function renderResults(results){

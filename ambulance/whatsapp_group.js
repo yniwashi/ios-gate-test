@@ -17,16 +17,16 @@ export async function openWhatsAppGroup() {
   dialog.className = 'wa-group-dialog';
   dialog.setAttribute('aria-labelledby','waGroupTitle');
   dialog.innerHTML = `<style>
-    .wa-group-dialog{box-sizing:border-box;width:min(92vw,480px);max-height:85dvh;overflow:auto;padding:22px;border:1px solid var(--border,#dbe0ea);border-radius:18px;background:var(--surface,#fff);color:var(--text,#0c1230);box-shadow:0 16px 48px #0005}
-    .wa-group-dialog::backdrop{background:#0008}.wa-group-dialog h2{font-size:21px;margin:0 0 12px}.wa-group-dialog p{font-size:15px;line-height:1.5}
-    .wa-group-dialog label{display:block;font-weight:700;margin-bottom:8px}.wa-group-number{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--border,#dbe0ea);border-radius:12px}
-    .wa-group-number input{box-sizing:border-box;min-width:0;width:100%;font:inherit;font-size:16px;background:transparent;color:inherit;border:0;outline-offset:4px}
-    .wa-group-dialog button{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:12px;margin-top:12px;border:1px solid var(--border,#dbe0ea);border-radius:12px;background:var(--surface,#fff);color:inherit;font:700 16px system-ui;cursor:pointer}
-    .wa-group-dialog .wa-group-save{background:#128c7e;color:white}.wa-group-dialog button:disabled{opacity:.6}.wa-group-error{color:var(--text,#0c1230);font-weight:700}
+    .wa-group-dialog{box-sizing:border-box;width:min(92vw,480px);max-height:85dvh;overflow:auto;padding:20px;border:1px solid #DCE4EF;border-radius:18px;background:#fff;color:#0F172A;box-shadow:0 16px 48px #0005;color-scheme:light}
+    .wa-group-dialog::backdrop{background:#0008}.wa-group-dialog h2{font-size:22px;margin:0 0 12px}.wa-group-dialog p{color:#374151;font-size:15px;line-height:1.5}
+    .wa-group-dialog label{display:block;font-weight:700;margin-bottom:8px}.wa-group-number{box-sizing:border-box;display:flex;gap:10px;align-items:center;min-height:52px;padding:4px 12px;border:1.5px solid #93C5FD;border-radius:14px;background:#fff}
+    .wa-group-number strong{color:#0D63B2;padding-right:10px;border-right:1px solid #BFDBFE}.wa-group-number input{box-sizing:border-box;min-width:0;width:100%;font:inherit;font-size:16px;background:transparent;color:#0F172A;border:0;outline-offset:4px}.wa-group-number input::placeholder{color:#64748B}
+    .wa-group-dialog button{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:12px;margin-top:12px;border:0;border-radius:14px;background:#0062CC;color:#fff;font:700 16px system-ui;cursor:pointer}
+    .wa-group-dialog button:active{background:#0050B8}.wa-group-dialog button:disabled{background:#8CBCEB}.wa-group-dialog .wa-group-cancel{margin-top:8px}.wa-group-dialog .wa-group-error{color:#991B1B;font-weight:700}
   </style><h2 id="waGroupTitle">Join WhatsApp Group</h2>
   <p class="wa-group-status" role="status">Checking your saved phone number…</p>
-  <form hidden novalidate><p>This group is for Qatar numbers only. Enter the Qatar number you use on WhatsApp. The group admin will only approve your join request if it matches the number you save here.</p>
-    <label for="waGroupPhone">WhatsApp phone number</label><div class="wa-group-number"><strong>+974</strong><input id="waGroupPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="8-digit Qatar number" aria-describedby="waGroupError"></div>
+  <form hidden novalidate><p>You don’t have a Qatar phone number saved in the app. To join the group, enter the Qatar number you use on WhatsApp. The group admin will only approve your join request if your WhatsApp number matches the number you save here.</p>
+    <label for="waGroupPhone">WhatsApp phone number</label><div class="wa-group-number"><strong>+974</strong><input id="waGroupPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="Phone number" aria-describedby="waGroupError"></div>
     <p id="waGroupError" class="wa-group-error" role="alert" hidden></p><button class="wa-group-save" type="submit">Save and Open WhatsApp</button></form>
   <button class="wa-group-retry" type="button" hidden>Retry</button><button class="wa-group-cancel" type="button">Cancel</button>`;
   document.body.append(dialog);
@@ -62,7 +62,7 @@ export async function openWhatsAppGroup() {
   form.addEventListener('submit',async event=>{
     event.preventDefault(); if (saving) return;
     const phone = normalizeQatarPhone(input.value);
-    if (!phone) { error.textContent = 'Enter a valid eight-digit Qatar phone number.'; error.hidden = false; input.focus(); return; }
+    if (!phone) { error.textContent = 'Enter a valid Qatar phone number.'; error.hidden = false; input.focus(); return; }
     saving = true; save.disabled = true; input.disabled = true; error.hidden = true; input.blur();
     controller = new AbortController(); const timeout = setTimeout(()=>controller.abort(),8000);
     try {
