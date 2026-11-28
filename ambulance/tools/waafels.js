@@ -1,3 +1,4 @@
+// CHANGELOG (2026-11-28): Use shared WAAFELSS helper, calculator, and ordered results.
 // tools/waafels.js
 // CHANGELOG (2026-09-25):
 // - Align WAAFELSS CCP energy and Dextrose 10% with the approved CPG v2.6 web update.
@@ -8,6 +9,9 @@
 // - Give Months/Years and AP/CCP controls distinct inactive colors.
 //
 export async function run(mountEl) {
+  const version = encodeURIComponent(window.__AMBULANCE_ASSET_VERSION || 'current');
+  const { getWaafelssHelper, waafelssFields } = await import(`../waafelss_data.js?ver=${version}`);
+  const helper = await getWaafelssHelper();
   mountEl.innerHTML = `
     <style>
       /* ========= WAAFELLS (scoped) ========= */
@@ -152,18 +156,7 @@ export async function run(mountEl) {
           </div>
         </div>
 
-        <div class="waaf-results">
-          <div class="waaf-rowitem"><div class="waaf-k">Age</div><div id="valAge" class="waaf-v">—</div></div>
-          <div class="waaf-rowitem"><div class="waaf-k">Weight</div><div id="valWeight" class="waaf-v">—</div></div>
-          <div class="waaf-rowitem"><div class="waaf-k">Adrenaline</div><div id="valAdr" class="waaf-v">—</div></div>
-          <div class="waaf-rowitem"><div class="waaf-k">Amiodarone</div><div id="valAmi" class="waaf-v">—</div></div>
-          <div class="waaf-rowitem"><div class="waaf-k">Fluids</div><div class="waaf-v"><span id="valFluids">—</span><small id="valFluidsNote" class="waaf-result-note"></small></div></div>
-          <div class="waaf-rowitem"><div class="waaf-k">SGA Size</div><div id="valTube" class="waaf-v">—</div></div>
-          <div class="waaf-rowitem"><div class="waaf-k">Energy</div><div class="waaf-v"><span id="valEnergy">—</span><small id="valEnergyNote" class="waaf-result-note"></small></div></div>
-          <div class="waaf-rowitem"><div class="waaf-k">SBP (mmHg)</div><div id="valSbp" class="waaf-v">—</div></div>
-          <div class="waaf-rowitem"><div class="waaf-k">Dextrose 10% (ROSC)</div><div id="valDex" class="waaf-v">—</div></div>
-          <div class="waaf-rowitem"><div class="waaf-k">Chest Wall Decompression</div><div class="waaf-v"><span id="valNeedle">—</span><small id="valNeedleNote" class="waaf-result-note"></small></div></div>
-        </div>
+        <div class="waaf-results" id="waafResults"></div>
       </div>
     </div>
   `;
@@ -179,21 +172,11 @@ export async function run(mountEl) {
   const btnAP       = $('#btnAP');
   const btnCCP      = $('#btnCCP');
 
-  const out = {
-    age: $('#valAge'),
-    weight: $('#valWeight'),
-    adr: $('#valAdr'),
-    ami: $('#valAmi'),
-    fluids: $('#valFluids'),
-    fluidsNote: $('#valFluidsNote'),
-    tube: $('#valTube'),
-    energy: $('#valEnergy'),
-    energyNote: $('#valEnergyNote'),
-    sbp: $('#valSbp'),
-    dex: $('#valDex'),
-    needle: $('#valNeedle'),
-    needleNote: $('#valNeedleNote'),
-  };
+  const results = $('#waafResults');
+  const esc = value => String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  function renderFields(fields) {
+    results.innerHTML = fields.map(f=>`<div class="waaf-rowitem"><div class="waaf-k">${esc(f.label)}</div><div class="waaf-v" style="white-space:pre-line">${esc(f.value)}${f.note?`<small class="waaf-result-note">${esc(f.note)}</small>`:''}</div></div>`).join('');
+  }
 
   let currentMode = null; // 'AP' | 'CCP' | null
 
@@ -205,49 +188,19 @@ export async function run(mountEl) {
     $$('.waaf-chip').forEach(b => b.dataset.active = (b.dataset.val === val));
   }
 
-  const EPS = 1e-9;
-function fmtSmart(v) {
-  if (!Number.isFinite(v)) return '—';
-
-  // Truncate to 2 decimals (NO rounding)
-  const t = Math.trunc(v * 100) / 100;
-
-  // If integer → no decimals
-  if (Math.abs(t - Math.round(t)) < EPS) {
-    return String(Math.round(t));
-  }
-
-  // If has 1 or 2 decimals → show naturally (no forced trailing zero)
-  return String(t);
-}
-
-  const clamp = (v,max) => (v > max ? max : v);
-  const ccpEnergySequence = weight => [4,6,8,8]
-    .map(multiplier => `${fmtSmart(clamp(weight * multiplier, 360))} J`)
-    .join(' → ');
-  const fmtAgeLabel = (age, grp) => {
-    const n = Math.round(age);
-    return grp === 'Months'
-      ? (n === 1 ? '1 month' : `${n} months`)
-      : (n === 1 ? '1 year'  : `${n} years`);
-  };
-
   /* LANDMARK G — validation + inline hint */
   function showHint(msg){
     hint.textContent = msg || '';
     hint.style.display = msg ? 'block' : 'none';
   }
   function clearOutputsKeepMode(){
-    Object.values(out).forEach(el => el.textContent = '—');
-    out.fluidsNote.textContent = '';
-    out.energyNote.textContent = '';
-    out.needleNote.textContent = '';
+    renderFields(helper.waafelss.fields.map(id=>({label:({age:'Age',weight:'Weight',adrenaline:'Adrenaline',amiodarone:'Amiodarone',fluids:'Fluids',sga:'SGA',ett:'ETT',energy:'Energy',systolic_bp:'Systolic BP',dextrose_10:'Dextrose 10%'})[id],value:'—'})));
   }
   function validateAge(){
     const grp = activeAgeGroup();
     const raw = (ageInput.value||'').trim();
     const age = Number(raw);
-    if (!raw || Number.isNaN(age) || age < 0){
+    if (!raw || !Number.isInteger(age) || age < 0){
       showHint('');
       clearOutputsKeepMode();
       return { ok:false, age:null, grp };
@@ -290,97 +243,9 @@ function fmtSmart(v) {
     modePill.textContent = mode;
     modePill.style.display = 'inline-block';
 
-    // Age row
-    out.age.textContent = fmtAgeLabel(age, grp);
-
-    let weight, adrMg, adrMl, amiMg, fluidBolus, energy, energySeq, dex, sBP, tube, needle;
-
-    if (grp === 'Months'){
-      weight = age * 0.5 + 4;
-      adrMg = weight * 0.01;
-      adrMl = weight / 10;
-      amiMg = weight * 5;
-      fluidBolus = weight * 10;
-      sBP   = ((age / 12) * 2) + 70;
-      tube  = (weight <= 5) ? 'Size 1' : 'Size 1.5';
-      needle = 'IV Catheter 22g\n(Color: Blue | Length: 2.5cm)';
-
-      if (mode === 'AP'){
-        energy = clamp(weight * 4, 360);
-        energySeq = null;
-      } else {
-        energySeq = ccpEnergySequence(weight);
-      }
-
-    } else { // Years
-      if (age <= 5){
-        weight = age * 2 + 8;
-        adrMg = weight * 0.01;
-        adrMl = weight / 10;
-        amiMg = weight * 5;
-        fluidBolus = weight * 10;
-        sBP   = age * 2 + 70;
-        tube  = (weight >= 10 && weight <= 24) ? 'Size 2'
-             : (weight >= 25 && weight <= 35) ? 'Size 2.5'
-             : '';
-        needle = (age < 2)
-          ? 'IV Catheter 22g\n(Color: Blue | Length: 2.5cm)'
-          : 'IV Catheter 18g\n(Color: Green | Length: 3.2cm)';
-
-        if (mode === 'AP'){
-          energy = clamp(weight * 4, 360);
-          energySeq = null;
-        } else {
-          energySeq = ccpEnergySequence(weight);
-        }
-
-      } else {
-        weight = age * 3 + 7;
-        adrMg = weight * 0.01;
-        adrMl = weight / 10;
-        amiMg = weight * 5;
-        fluidBolus = weight * 10;
-        sBP   = age * 2 + 70;
-        tube  = (weight >= 25 && weight <= 35) ? 'Size 2.5'
-             : (weight > 35) ? 'Consider adult SGA sizes'
-             : '';
-        if (age === 6){
-          needle = 'IV Catheter 18g\n(Color: Green | Length: 3.2cm)';
-        } else if (age >= 7 && age <= 13){
-          needle = 'IV Catheter 16g\n(Color: Grey | Length: 4.5cm)';
-        } else {
-          needle = 'IV Catheter 16g\n(Color: Grey | Length: 4.5cm)\nConsider patient size\nLonger needle may be required\nARS Needle 10g or 14g';
-        }
-
-        if (mode === 'AP'){
-          energy = clamp(weight * 4, 360);
-          energySeq = null;
-        } else {
-          energySeq = ccpEnergySequence(weight);
-        }
-      }
-    }
-
-    dex = grp === 'Months' && (age <= 2 || weight <= 4)
-      ? weight * 2
-      : clamp(weight * 2.5, 50);
-
-    // Outputs with smart formatting
-    out.weight.textContent = `${fmtSmart(weight)} kg`;
-    out.adr.textContent    = `${fmtSmart(adrMg)} mg (${fmtSmart(adrMl)} mL)`;
-    out.ami.textContent    = `${fmtSmart(amiMg)} mg (${fmtSmart(adrMl)} mL)`;
-    out.fluids.textContent = `${fmtSmart(fluidBolus)} mL`;
-    out.fluidsNote.textContent = 'Up to 3 doses total (10ml/kg x 3)';
-    out.tube.textContent   = tube || '—';
-    out.energy.textContent = energySeq ? energySeq : `${fmtSmart(energy)} J`;
-    out.energyNote.textContent = mode === 'CCP'
-      ? '4 J/kg → 6 J/kg → 8 J/kg → 8 J/kg'
-      : '4 J/kg';
-    out.sbp.textContent    = `${Math.round(sBP)} mmHg`;
-    out.dex.textContent    = `${fmtSmart(dex)} mL`;
-    const [needleType, ...needleDetails] = needle.split('\n');
-    out.needle.textContent = needleType;
-    out.needleNote.textContent = needleDetails.join('\n');
+    try {
+      renderFields(waafelssFields(helper,'waafelss',`${mode.toLowerCase()}_${grp.toLowerCase()}`,age));
+    } catch (error) { clearOutputsKeepMode(); showHint(error.message); }
   }
 
   /* ===== Wiring ===== */

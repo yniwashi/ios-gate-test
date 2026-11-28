@@ -1,3 +1,4 @@
+// CHANGELOG (2026-11-28): Use shared WAAFELSS results without changing medication helpers.
 // /ambulance/pediatric_ui.js
 // CHANGELOG (2026-09-25):
 // - Align WAAFELSS CCP energy and Dextrose 10% with the approved CPG v2.6 web update.
@@ -59,50 +60,14 @@ function colorWithAlpha(hex, alpha) {
   return `rgba(${n>>16},${(n>>8)&255},${n&255},${alpha})`;
 }
 
-function buildWaafels(scope, mode, ageText, weightText, formatNumber) {
-  const age = ageText ? Number(ageText) : null;
-  const weight = weightText
-    ? Number(weightText)
-    : mode === "months" ? age * 0.5 + 4 : age <= 5 ? age * 2 + 8 : age * 3 + 7;
-  const adrenalineMl = weight / 10;
-  const rosc = mode === "months" && ((age !== null && age <= 2) || weight <= 4)
-    ? weight * 2
-    : Math.min(weight * 2.5, 50);
-  const sga = mode === "months"
-    ? (weight <= 5 ? "Size 1" : "Size 1.5")
-    : weight >= 10 && weight <= 24 ? "Size 2" : weight >= 25 && weight <= 35 ? "Size 2.5" : "Consider adult SGA sizes";
-  const ageYears = mode === "months" ? age / 12 : age;
-  const ett = ageYears < 8 ? "Not used below 8 years" : `Uncuffed ${formatNumber(Math.round((ageYears/4+4)*2)/2)}\nCuffed ${formatNumber(Math.round((ageYears/4+3.5)*2)/2)}`;
-  const decompression = mode === "months" || ageYears < 2
-    ? "IV Catheter 22g\n(Color: Blue | Length: 2.5cm)"
-    : ageYears <= 6
-      ? "IV Catheter 18g\n(Color: Green | Length: 3.2cm)"
-      : ageYears <= 13
-        ? "IV Catheter 16g\n(Color: Grey | Length: 4.5cm)"
-        : "IV Catheter 16g\n(Color: Grey | Length: 4.5cm)\nConsider patient size\nLonger needle may be required\nARS Needle 10g or 14g";
-  const [decompressionDevice, ...decompressionDetails] = decompression.split("\n");
-  const energy = scope === "CCP"
-    ? [4,6,8,8].map(multiplier => `${formatNumber(Math.min(weight*multiplier,360))} J`).join(" → ")
-    : `${formatNumber(Math.min(weight*4,360))} J`;
-  const energyNote = scope === "CCP"
-    ? "4 J/kg → 6 J/kg → 8 J/kg → 8 J/kg"
-    : "4 J/kg";
-  const systolicBp = age === null
-    ? "Age required"
-    : `${Math.round((mode === "months" ? age / 12 : age) * 2 + 70)} mmHg`;
+function buildWaafels(helper, fields, scope, mode, ageText, weightText) {
+  const age = ageText.trim() ? Number(ageText) : null;
+  const weight = weightText.trim() ? Number(weightText) : null;
+  const results = fields(helper,'pediatrics',`${scope.toLowerCase()}_${mode}`,age,weight);
   return {
     medicationId:null, displayName:"WAAFELSS", header:"The WAAFELSS for your patient:", warnings:[],
-    reference:{ type:"reference", query:"WAAFELSS" }, weightKg:weight, concentration:null, kv:true,
-    sections:[
-      ["Weight",`${formatNumber(weight)} kg`],
-      ["Adrenaline",`${formatNumber(weight*0.01)} mg (${formatNumber(adrenalineMl)} ml)`,"Concentration: 1:10,000 (1 mg/10 ml)"],
-      ["Amiodarone",`${formatNumber(weight*5)} mg (${formatNumber(adrenalineMl)} ml)`,"Concentration: 150 mg/3 ml (50 mg/ml)"],
-      ["Fluids",`${formatNumber(weight*10)} ml`,"Up to 3 doses total (10ml/kg x 3)"],
-      ["SGA",sga], ["ETT",ett], ["Energy",energy,energyNote],
-      ["Systolic BP",systolicBp],
-      ["Dextrose 10%",`${formatNumber(rosc)} ml`],
-      ["Chest Wall Decompression",decompressionDevice,decompressionDetails.join("\n")]
-    ].map(([indication,dose,notes]) => ({ indication,dose,route:"—",notes:notes||null,doseLabel:"Dose",showVolumeCalculator:false }))
+    reference:{type:"reference",query:"WAAFELSS"}, weightKg:weight, concentration:null, kv:true,
+    sections:results.map(f=>({indication:f.label,dose:f.value,route:"—",notes:f.note||null,doseLabel:"Dose",showVolumeCalculator:false}))
   };
 }
 
@@ -341,9 +306,14 @@ export async function runPediatricScreen(root, { scope, initialGroup, accessType
     }
   }
   app.querySelectorAll("[data-med]").forEach(button=>button.addEventListener("click",()=>handleMedication(button.dataset.med)));
-  app.querySelector("[data-special=waafels]").onclick=()=>{
-    const error=inputError(); if(error){showDialog("Check age or weight",error);return;}
-    renderResult(buildWaafels(scope,mode,age.value,weight?.value||"",formatNumber));
+  app.querySelector("[data-special=waafels]").onclick=async ()=>{
+    try {
+      const version=encodeURIComponent(window.__AMBULANCE_ASSET_VERSION || 'current');
+      const mod=await import(`./waafelss_data.js?ver=${version}`);
+      const shared=await mod.getWaafelssHelper();
+      if (!app.isConnected) return;
+      renderResult(buildWaafels(shared,mod.waafelssFields,scope,mode,age.value,weight?.value||""));
+    } catch (error) { showDialog("Check age or weight",error.message); }
   };
   app.querySelector("[data-special=dose]")?.addEventListener("click",()=>openTool("dose_volume",{title:"Dose Volume",parentCategory:"category_pediatrics"}));
   app.querySelector("[data-special=infusions]")?.addEventListener("click",()=>openTool("pediatric_infusions",{title:"Pediatric Infusions",parentCategory:"category_pediatrics"}));

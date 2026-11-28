@@ -139,7 +139,7 @@ export function configureAppConfigData(nextConfig = {}) {
   config = { ...config, ...nextConfig };
 }
 
-export function preloadAppConfig(nextConfig = {}) {
+function preloadRemoteAppConfig(nextConfig = {}) {
   configureAppConfigData(nextConfig);
   if (appConfig) return Promise.resolve(appConfig);
   const cached = readCache();
@@ -152,7 +152,7 @@ export function preloadAppConfig(nextConfig = {}) {
   });
 }
 
-export async function getAppConfig(nextConfig = {}) {
+async function getRemoteAppConfig(nextConfig = {}) {
   configureAppConfigData(nextConfig);
   if (appConfig) return appConfig;
   const cached = readCache();
@@ -205,3 +205,15 @@ export function resolveIosNotices(data = appConfig) {
     return true;
   });
 }
+
+// Gate Test only: overlay a helper entry in memory without uploading production App Config.
+function gateTestConfig(data) {
+  const host = location.hostname;
+  const isTest = host === 'ios-gate-test.niwashibase.com' || host === 'localhost' || host === '127.0.0.1' ||
+    (location.protocol === 'http:' && location.port === '3000') ||
+    (host === 'yniwashi.github.io' && location.pathname.startsWith('/ios-gate-test/'));
+  return isTest ? { ...data, waafelss: { enabled:true,
+    url:'https://api.niwashibase.com/api/v1/ambulance/app-data/waafelss', version:'0.1', schema_version:'0.1' } } : data;
+}
+export async function getAppConfig(options = {}) { return gateTestConfig(await getRemoteAppConfig(options)); }
+export async function preloadAppConfig(options = {}) { return gateTestConfig(await preloadRemoteAppConfig(options)); }

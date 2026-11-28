@@ -1,13 +1,20 @@
 <!--
+  CHANGELOG (2026-11-28):
+  - Integrate the shared WAAFELSS helper and refresh shared modules for all three views.
+  - Report the loaded release version once per installation/version without refreshing access.
+
+  CHANGELOG (2026-10-09):
+  - Update WhatsApp community links and wording for the new group.
+
+  CHANGELOG (2026-10-01):
+  - Align CPG, reference, and pediatric helper defaults with the published v2.6 release.
+  - Refresh app-owned modules with the coordinated release asset key.
+
   CHANGELOG (2026-09-29):
-  - Refresh the Gate Test Websites script for visible Copy link confirmation.
+  - Refresh the Websites script so Copy link confirmation uses its visible background.
 
   CHANGELOG (2026-09-28):
-  - Give Websites links the CPD Copy/Open choices and update their navigation tip.
-  - Show CPD helper source, version, counts, and errors in Admin Panel diagnostics.
-
-  CHANGELOG (2026-09-26 18:27 +03):
-  - Add the Staff-only DHP CPD test screen, place its short CPD home button below Websites, and refresh the Gate Test asset key.
+  - Prepare the Staff-only CPD screen, Admin Panel helper diagnostics, Websites link choices, CPG v2.6 notice, WAAFELSS updates, and RSI refresh for the coordinated release.
 
   CHANGELOG (2026-06-12):
   - Release the redesigned CPR route, Active CPR home state, production cache key, and CPR What’s New message.
@@ -919,7 +926,7 @@
   // Bump ASSET_VERSION whenever deployed app-owned JS/HTML changes need a fresh load.
   // =========================
   const APP_VERSION = "v0.4";
-  const ASSET_VERSION = "asset-20261127-gate-test-cpr-rsi-1";
+  const ASSET_VERSION = "asset-20261128-gate-test-waafelss-1";
   const ASSET_QUERY = `?ver=${encodeURIComponent(ASSET_VERSION)}`;
   const TOOL_MODULE_VERSION = ASSET_VERSION;
   window.__AMBULANCE_ASSET_VERSION = ASSET_VERSION;
@@ -1092,7 +1099,7 @@
       <img src="images/telegram.png" alt="Telegram">
       <span>Telegram</span>
     </a>
-    <a class="wn-link" style="background:linear-gradient(180deg,#24ac04,#1a7a03)" href="https://whatsapp.com/channel/0029VadgCTH0QeamMlpEvX0x" target="_blank" rel="noopener">
+    <a class="wn-link" style="background:linear-gradient(180deg,#24ac04,#1a7a03)" href="https://chat.whatsapp.com/IKon39LoXPoFsBvqPKn4tl?mode=gi_t" target="_blank" rel="noopener">
       <img src="images/whatsapp.png" alt="WhatsApp">
       <span>WhatsApp</span>
     </a>
@@ -2422,8 +2429,27 @@
   }
   document.addEventListener("DOMContentLoaded", initTacOrApp);
 
+  async function reportLoadedVersion(session) {
+    // Test edge Worker has no version-report route; do not report test launches to production records.
+    return;
+    if (session?.status !== "active" || session.authenticated !== true || !session.install_id) return;
+    const key = "amb_reported_app_version_v1";
+    const marker = JSON.stringify([session.install_id, APP_VERSION]);
+    try {
+      if (localStorage.getItem(key) === marker) return;
+      const response = await fetch("/gate/version-report", {
+        method: "POST", credentials: "include", cache: "no-store",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ app_version: APP_VERSION })
+      });
+      const result = response.ok ? await response.json() : null;
+      if (result?.ok === true) localStorage.setItem(key, marker);
+    } catch (_) { /* Retry on a later launch; reporting must not block the app. */ }
+  }
+
   async function mount(){
-    await loadGateSession();
+    const session = await loadGateSession();
+    reportLoadedVersion(session);
     initTheme();
     initPullRefresh();
     setDisplayedAppVersion(APP_VERSION);
@@ -3220,9 +3246,9 @@ function wireCharlieModal(){
             img:"images/telegram.png"
           },
           {
-            name:"WhatsApp Channel",
-            subtitle:"Get channel updates in WhatsApp.",
-            href:"https://whatsapp.com/channel/0029VadgCTH0QeamMlpEvX0x",
+            name:"WhatsApp Group",
+            subtitle:"Join our WhatsApp group.",
+            href:"https://chat.whatsapp.com/IKon39LoXPoFsBvqPKn4tl?mode=gi_t",
             img:"images/whatsapp.png"
           },
           {

@@ -1,14 +1,11 @@
-// Gate Test uses its same-origin CPD review helper for pre-release testing.
+// DHP CPD opportunities served by the shared Backend app-data API.
 
 const API_URL = "https://api.niwashibase.com/api/v1/ambulance/app-data/cpd-opportunities";
 const TEST_HOST = location.hostname === "ios-gate-test.niwashibase.com"
-  || location.hostname === "localhost"
-  || location.hostname === "127.0.0.1"
+  || location.hostname === "localhost" || location.hostname === "127.0.0.1"
   || (location.protocol === "http:" && location.port === "3000")
   || (location.hostname === "yniwashi.github.io" && location.pathname.startsWith("/ios-gate-test/"));
-const HELPER_URL = TEST_HOST
-  ? new URL("../../helpers/cpd_opportunities.json", import.meta.url).href
-  : API_URL;
+const HELPER_URL = TEST_HOST ? new URL("../../helpers/cpd_opportunities.json", import.meta.url).href : API_URL;
 const RESOURCE_ID = "helpers.cpd_opportunities";
 let resourceStatusPromise;
 

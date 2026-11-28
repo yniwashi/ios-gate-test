@@ -1,7 +1,8 @@
+<!-- CHANGELOG (2026-11-28): Shared WAAFELSS helper and ordered results; timer unchanged. -->
 <!doctype html>
 <html lang="en">
 <head>
-<script src="/assets/require-installed-app.js?v=1"></script>
+<script src="/assets/require-installed-app.js?v=20261127-ios-1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#d63838">
@@ -268,26 +269,27 @@ function renderLatest(){let types=['ADRENALINE_ADMINISTERED','CYCLE_COMPLETED','
 function labelShort(e){return e.type==='ADRENALINE_ADMINISTERED'?'Adrenaline':e.type==='CYCLE_COMPLETED'?'Cycle':e.type==='AMIODARONE_ADMINISTERED'?'Amiodarone':e.type==='SHOCK_DELIVERED'?'Shock':e.type==='DSED_DELIVERED'?'DSED':'ROSC'}
 function lastDetail(prefix,type){let e=state.recentEvents.find(x=>x.type===type);return e?`${prefix} ${clock(e.wallTimeMillis)}`:''}
 function renderEvents(){let ev=state.recentEvents.filter(e=>!['INTERRUPTION_STARTED','INTERRUPTION_ENDED'].includes(e.type));$('recent').innerHTML=ev.length?ev.map(e=>`<div class="event"><time>${clock(e.wallTimeMillis)}</time><b>${e.label.replace(/\bno\.\s*(\d+)/i,'#$1')}</b>${e.note?`<small>${e.note}</small>`:''}</div>`).join(''):`<div class="event"><time></time><b>No CPR events yet</b></div>`}
-function calculateWaafles(age,ageGroup,scope){let weight=ageGroup==='Months'?age*.5+4:(age<=5?age*2+8:age*3+7),adr=weight*.01,ml=weight/10,amio=weight*5,fluidBolus=weight*10,dex=ageGroup==='Months'&&(age<=2||weight<=4)?weight*2:Math.min(weight*2.5,50),sbp=ageGroup==='Months'?Math.floor(age/12)*2+70:age*2+70;let sga=ageGroup==='Months'?(weight<=5?'Size 1':'Size 1.5'):(age<=5&&weight>=10&&weight<=24?'Size 2':weight>=25&&weight<=35?'Size 2.5':age>5&&weight>35?'Consider adult SGA sizes':'');let ett=(ageGroup==='Months'?age/12:age)<8?'Not used below 8 years':`Uncuffed ${num(Math.round(((ageGroup==='Months'?age/12:age)/4+4)*2)/2)}\nCuffed ${num(Math.round(((ageGroup==='Months'?age/12:age)/4+3.5)*2)/2)}`;let energy=scope==='AP'?`${num(Math.min(weight*4,360))} J`:[4,6,8,8].map(m=>`${num(Math.min(weight*m,360))} J`).join(' -> ');let needle=ageGroup==='Months'||age<2?'IV Catheter 22g\n(Color:Blue | Length:2.5cm)':age<=6?'IV Catheter 18g\n(Color:Green | Length:3.2cm)':age<=13?'IV Catheter 16g\n(Color:Grey | Length:4.5cm)':'IV Catheter 16g\n(Color:Grey | Length:4.5cm)\nConsider patient size\nLonger needle maybe required\nARS Needle 10g or 14g';return{Age:`${age} ${ageGroup.toLowerCase()}`,Weight:`${num(weight)}kg`,Adrenaline:`${num(adr)}mg (${num(ml)}ml)`,Amiodarone:`${num(amio)}mg (${num(ml)}ml)`,Fluids:`${num(fluidBolus)} ml`,SGA:sga,ETT:ett,Energy:energy,SBP:`${sbp} mmHg`,Dextrose:`${num(dex)}ml`,Needle:needle}}
 function num(v){return Number(v).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')||'0'}
-function renderWa(){
-  let age=+$('waAge').value;
-  if(!Number.isInteger(age)||age<=0)return waErr('Enter a valid age.');
+let waRenderRevision=0;
+async function renderWa(){
+  const revision=++waRenderRevision;
+  const raw=$('waAge').value.trim(), age=Number(raw);
+  if(!raw||!Number.isInteger(age)||age<0)return waErr('Enter a valid age.');
   if(wa.ageGroup==='Months'&&age>12)return waErr('Choose Years for ages above 12 months.');
   if(wa.ageGroup==='Years'&&age>14)return waErr('Age exceeds pediatric range. Refer to the CPG.');
   $('waError').style.display='none';
-  let r=calculateWaafles(age,wa.ageGroup,wa.scope);
-  let fields=[['Age',r.Age],['Weight',r.Weight],['Adrenaline',r.Adrenaline],['Amiodarone',r.Amiodarone],['Fluids',r.Fluids],['SGA',r.SGA],['ETT',r.ETT],['Energy',r.Energy],['Systolic BP',r.SBP],['Dextrose 10%',r.Dextrose],['Chest Wall Decompression',r.Needle]];
-  $('waResults').innerHTML=`<div class="wa-title">${wa.scope} WAAFELSS</div>`+fields.map(([k,v])=>{
-    let [value,...details]=k==='Chest Wall Decompression'?String(v||'-').split('\n'):[v||'-'];
-    let note=k==='Fluids'?'Up to 3 doses total (10ml/kg x 3)'
-      :k==='Energy'?(wa.scope==='CCP'
-        ?'4 J/kg → 6 J/kg → 8 J/kg → 8 J/kg'
-        :'4 J/kg')
-      :details.join('\n');
-    return `<div class="wcell${k==='Chest Wall Decompression'?' full-width':''}"><small>${k}</small><b>${value}${note?`<small class="wa-result-note">${note}</small>`:''}</b></div>`;
-  }).join('');
+  const scope=wa.scope,group=wa.ageGroup;
+  try {
+    const version=encodeURIComponent(window.__AMBULANCE_ASSET_VERSION || 'asset-20261128-gate-test-waafelss-1');
+    const mod=await import(`../ambulance/waafelss_data.js?ver=${version}`);
+    const helper=await mod.getWaafelssHelper();
+    if(revision!==waRenderRevision)return;
+    const esc=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const fields=mod.waafelssFields(helper,'cpr',`${scope.toLowerCase()}_${group.toLowerCase()}`,age);
+    $('waResults').innerHTML=`<div class="wa-title">${scope} WAAFELSS</div>`+fields.map(f=>`<div class="wcell"><small>${esc(f.label)}</small><b style="white-space:pre-line">${esc(f.value)}${f.note?`<small class="wa-result-note">${esc(f.note)}</small>`:''}</b></div>`).join('');
+  } catch(error){if(revision===waRenderRevision)waErr(error.message);}
 }
+
 function waErr(t){$('waError').textContent=t;$('waError').style.display='block';$('waResults').innerHTML=''}
 function initButtonIcons(){document.querySelectorAll('[data-icon]').forEach(btn=>{btn.innerHTML=withIcon(btn.dataset.icon,btn.textContent.trim())})}
 function syncWaaflesPlacement(){
