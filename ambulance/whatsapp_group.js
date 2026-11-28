@@ -28,10 +28,10 @@ export async function openWhatsAppGroup() {
   <form hidden novalidate><p>You don’t have a Qatar phone number saved in the app. To join the group, enter the Qatar number you use on WhatsApp. The group admin will only approve your join request if your WhatsApp number matches the number you save here.</p>
     <label for="waGroupPhone">WhatsApp phone number</label><div class="wa-group-number"><strong>+974</strong><input id="waGroupPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="Phone number" aria-describedby="waGroupError"></div>
     <p id="waGroupError" class="wa-group-error" role="alert" hidden></p><button class="wa-group-save" type="submit">Save and Open WhatsApp</button></form>
-  <button class="wa-group-retry" type="button" hidden>Retry</button><button class="wa-group-cancel" type="button">Cancel</button>`;
+  <button class="wa-group-cancel" type="button">Cancel</button>`;
   document.body.append(dialog);
   let closed = false, controller = null, saving = false, identity = '';
-  const status = dialog.querySelector('.wa-group-status'), form = dialog.querySelector('form'), input = dialog.querySelector('input'), error = dialog.querySelector('.wa-group-error'), save = dialog.querySelector('.wa-group-save'), retry = dialog.querySelector('.wa-group-retry');
+  const status = dialog.querySelector('.wa-group-status'), form = dialog.querySelector('form'), input = dialog.querySelector('input'), error = dialog.querySelector('.wa-group-error'), save = dialog.querySelector('.wa-group-save');
   function close() {
     closed = true; controller?.abort(); if (dialog.open) dialog.close(); dialog.remove(); active = false;
     window.removeEventListener('ambulance-profile-invalidated', invalidate);
@@ -46,23 +46,23 @@ export async function openWhatsAppGroup() {
     return session?.authenticated === true && session.status === 'active' && session.install_id && Number.isFinite(deadline) && deadline > Date.now()/1000 ? JSON.stringify([session.install_id,session.access_type]) : '';
   }
   async function load() {
-    retry.hidden = true; form.hidden = true; status.hidden = false; status.textContent = 'Checking your saved phone number…';
+    form.hidden = true; status.hidden = false; status.textContent = 'Checking your saved phone number…';
     try {
       identity = await currentIdentity(); if (!identity) throw new Error();
       const profile = await getRegistrationProfile();
       if (closed) return;
       if (identity !== await currentIdentity()) throw new Error();
       if (normalizeQatarPhone(profile.phone)) { launch(); return; }
-      status.hidden = true; form.hidden = false; input.focus();
+      status.hidden = true; form.hidden = false;
     } catch (_) {
       if (closed) return;
-      status.textContent = 'Could not check your registration. Reopen the app while online, or try again.'; retry.hidden = false;
+      status.textContent = 'Could not check your registration. Close this message and open WhatsApp again while online.';
     }
   }
   form.addEventListener('submit',async event=>{
     event.preventDefault(); if (saving) return;
     const phone = normalizeQatarPhone(input.value);
-    if (!phone) { error.textContent = 'Enter a valid Qatar phone number.'; error.hidden = false; input.focus(); return; }
+    if (!phone) { error.textContent = 'Enter a valid Qatar phone number.'; error.hidden = false; return; }
     saving = true; save.disabled = true; input.disabled = true; error.hidden = true; input.blur();
     controller = new AbortController(); const timeout = setTimeout(()=>controller.abort(),8000);
     try {
@@ -72,7 +72,7 @@ export async function openWhatsAppGroup() {
       if (closed) return;
       if (response.status === 409) {
         // A concurrent edit must never be overwritten; reload the authoritative profile next time.
-        clearRegistrationProfile(); form.hidden = true; status.hidden = false; status.textContent = 'Your registration changed. Press Retry to check the saved number before continuing.'; retry.hidden = false; return;
+        clearRegistrationProfile(); form.hidden = true; status.hidden = false; status.textContent = 'Your registration changed. Close this message and open WhatsApp again to check the saved number.'; return;
       }
       if (!response.ok || result?.ok !== true || identity !== await currentIdentity()) throw new Error();
       close(); clearRegistrationProfile(); window.location.assign(INVITE);
@@ -81,7 +81,6 @@ export async function openWhatsAppGroup() {
     } finally { clearTimeout(timeout); saving = false; if (!closed) { save.disabled = false; input.disabled = false; } }
   });
   dialog.querySelector('.wa-group-cancel').onclick = close;
-  retry.onclick = load;
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
   dialog.addEventListener('click',event=>{if(event.target===dialog) { const rect=dialog.getBoundingClientRect(); if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom) close(); }});
   dialog.addEventListener('touchmove',()=>input.blur(),{passive:true});
