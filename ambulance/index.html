@@ -753,7 +753,7 @@
       </div>
     </div>
 
-    <section class="app-home-status" id="appHomeStatus" aria-label="App status"><div id="gateTestBuild" style="margin:8px 0;padding:9px 12px;border:1px solid #d97706;border-radius:10px;background:#fef3c7;color:#78350f;font:700 13px/1.4 system-ui;overflow-wrap:anywhere">TEST BUILD · 20261128-gate-test-support-7<button id="gateTestCheckAccess" type="button" style="display:block;margin-top:8px;padding:10px 14px;border:1px solid #92400e;border-radius:8px;background:#fff;color:#78350f;font:700 14px system-ui">Check access now</button><span id="gateTestCheckStatus" role="status" style="display:block;margin-top:6px"></span></div>
+    <section class="app-home-status" id="appHomeStatus" aria-label="App status">
       <div class="app-greeting" id="appGreeting" role="button" tabindex="0" aria-label="Change greeting">
         <img class="app-greeting-road" src="images/main_greeting_banner_road.png" alt="">
         <span class="app-greeting-glow" aria-hidden="true"></span>
@@ -930,8 +930,8 @@
   // APP_VERSION is visible to users. ASSET_VERSION is the hidden cache refresh key.
   // Bump ASSET_VERSION whenever deployed app-owned JS/HTML changes need a fresh load.
   // =========================
-  const APP_VERSION = "v0.4";
-  const ASSET_VERSION = "asset-20261128-gate-test-support-7";
+  const APP_VERSION = "v0.5";
+  const ASSET_VERSION = "asset-20261128-ios-v05-1";
   const ASSET_QUERY = `?ver=${encodeURIComponent(ASSET_VERSION)}`;
   const TOOL_MODULE_VERSION = ASSET_VERSION;
   window.__AMBULANCE_ASSET_VERSION = ASSET_VERSION;
@@ -1091,10 +1091,15 @@
 
     // -- What's New modal --
     WHATS_NEW_ENABLED: true,
-    WHATS_NEW_KEY: "amb_whats_new_cpg_v26_cpd_20261001",
+    WHATS_NEW_KEY: "amb_whats_new_ios_v05_20261128",
     WHATS_NEW_MESSAGE: `
-  <p>The Ambulance App now includes CPG v2.6, effective 1 October 2026. Related sections and tools have also been updated where needed. Please review the new guidelines before use.</p>
-  <p><strong>New for Ambulance Staff on iOS:</strong> browse Qatar CPD Opportunities from the CPD button on the home screen.</p>
+  <p><strong>What’s New in Ambulance v0.5</strong></p>
+  <ul>
+    <li><strong>Smart Search:</strong> Ambulance Staff can tap the search bar in Quick Actions and start typing.</li>
+    <li><strong>Settings:</strong> View your saved registration details, including access type and contact information.</li>
+    <li><strong>Clinical Tools:</strong> Updated WAAFELSS in the standalone tool, CPR, and Pediatrics.</li>
+    <li><strong>Support and Account Updates:</strong> View support messages in the app, update specific registration details when requested, and save your Qatar WhatsApp number when joining the group.</li>
+  </ul>
   <button id="wnMeetCharlie" type="button" style="width:100%;padding:13px 16px;margin:4px 0 10px;border-radius:12px;border:none;background:linear-gradient(180deg,#D4A574,#C8935A);color:#fff;font:800 15px/1 system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 4px 16px rgba(200,147,90,.40)"><img src="images/charlie.png" alt="" style="width:32px;height:32px;border-radius:6px;object-fit:contain;flex:none"> Meet Charlie →</button>
   <p><strong>Stay connected:</strong> use these buttons for Charlie, community updates, and App support channels.</p>
   <div class="wn-links">
