@@ -753,7 +753,7 @@
       </div>
     </div>
 
-    <section class="app-home-status" id="appHomeStatus" aria-label="App status"><div id="gateTestBuild" style="margin:8px 0;padding:9px 12px;border:1px solid #d97706;border-radius:10px;background:#fef3c7;color:#78350f;font:700 13px/1.4 system-ui;overflow-wrap:anywhere">TEST BUILD · 20261128-gate-test-support-1</div>
+    <section class="app-home-status" id="appHomeStatus" aria-label="App status"><div id="gateTestBuild" style="margin:8px 0;padding:9px 12px;border:1px solid #d97706;border-radius:10px;background:#fef3c7;color:#78350f;font:700 13px/1.4 system-ui;overflow-wrap:anywhere">TEST BUILD · 20261128-gate-test-support-2<button id="gateTestCheckAccess" type="button" style="display:block;margin-top:8px;padding:10px 14px;border:1px solid #92400e;border-radius:8px;background:#fff;color:#78350f;font:700 14px system-ui">Check access now</button><span id="gateTestCheckStatus" role="status" style="display:block;margin-top:6px"></span></div>
       <div class="app-greeting" id="appGreeting" role="button" tabindex="0" aria-label="Change greeting">
         <img class="app-greeting-road" src="images/main_greeting_banner_road.png" alt="">
         <span class="app-greeting-glow" aria-hidden="true"></span>
@@ -931,7 +931,7 @@
   // Bump ASSET_VERSION whenever deployed app-owned JS/HTML changes need a fresh load.
   // =========================
   const APP_VERSION = "v0.4";
-  const ASSET_VERSION = "asset-20261128-gate-test-support-1";
+  const ASSET_VERSION = "asset-20261128-gate-test-support-2";
   const ASSET_QUERY = `?ver=${encodeURIComponent(ASSET_VERSION)}`;
   const TOOL_MODULE_VERSION = ASSET_VERSION;
   window.__AMBULANCE_ASSET_VERSION = ASSET_VERSION;
@@ -2458,7 +2458,35 @@
   async function mount(){
     const session = await loadGateSession();
     reportLoadedVersion(session);
+
+    // Gate Test only: user-triggered ordinary check; never ship this control to production.
+    document.getElementById('gateTestCheckAccess')?.addEventListener('click', async event => {
+      const button = event.currentTarget, status = document.getElementById('gateTestCheckStatus');
+      button.disabled = true; status.textContent = 'Checking access…';
+      const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+        const info = await fetch('/gate/session-info', {credentials:'include',cache:'no-store',signal:controller.signal});
+        const current = info.ok ? await info.json() : null;
+        if (current?.status !== 'active' || current.authenticated !== true || !current.install_id) {
+          location.assign('/'); return;
+        }
+        const response = await fetch('/gate/check', {
+          method:'POST',credentials:'include',cache:'no-store',signal:controller.signal,
+          headers:{'content-type':'application/json'},
+          body:JSON.stringify({platform:'ios',install_id:current.install_id,app_version:APP_VERSION,device_label:current.device_label || ''})
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || result?.ok !== true) throw new Error();
+        if (result.status === 'active') location.reload();
+        else if (['locked','revoked','not_found'].includes(result.status)) location.assign('/');
+        else throw new Error();
+      } catch (_) {
+        status.textContent = 'Could not check access. Check your connection and try again.';
+        button.disabled = false;
+      } finally { clearTimeout(timeout); }
+    });
     initTheme();
+
     document.addEventListener('click', event => {
       const link = event.target.closest?.('a[href]');
       if (!link || !link.href.startsWith('https://chat.whatsapp.com/')) return;
